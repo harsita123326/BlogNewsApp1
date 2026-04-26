@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — BlogNewsApp</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span style="font-weight:600; font-size:18px;">📰 BlogNewsApp</span>
+  <div>
+    <a href="register.html">Register</a>
+    <a href="index.html">Home</a>
+  </div>
+</nav>
+
+<div class="container" style="max-width:420px;">
+  <div class="card" style="margin-top:60px;">
+    <h2 style="margin-bottom:20px;">Welcome Back</h2>
+
+    <input type="email"    id="email"    placeholder="Email" />
+    <input type="password" id="password" placeholder="Password" />
+
+    <button class="btn btn-primary" style="width:100%;" onclick="loginWithEmail()">
+      Login
+    </button>
+
+    <div style="text-align:center; margin:16px 0; color:#999;">or</div>
+
+    <button class="btn btn-google" style="width:100%; justify-content:center;" onclick="signInWithGoogle()">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18"/>
+      Continue with Google
+    </button>
+
+    <p id="msg" class="error"></p>
+
+    <p style="margin-top:20px; font-size:13px; text-align:center;">
+      No account? <a href="register.html">Register here</a>
+    </p>
+  </div>
+</div>
+
+<script type="module">
+  import { auth } from "./firebase-config.js";
+  import {
+    signInWithEmailAndPassword,
+    GoogleAuthProvider,
+    signInWithPopup,
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  // If already logged in, skip login page
+  onAuthStateChanged(auth, (user) => {
+    if (user) window.location.href = "index.html";
+  });
+
+  const msg = document.getElementById("msg");
+
+  // Email/Password Login
+  window.loginWithEmail = async function () {
+    const email    = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!email || !password) {
+      msg.textContent = "Please enter email and password.";
+      return;
+    }
+
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      window.location.href = "index.html";
+    } catch (err) {
+      msg.style.color = "red";
+      msg.textContent = err.message;
+    }
+  };
+
+  // Google Sign-In
+  window.signInWithGoogle = async function () {
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+      window.location.href = "index.html";
+    } catch (err) {
+      msg.style.color = "red";
+      msg.textContent = err.message;
+    }
+  };
+</script>
+
+</body>
+</html>

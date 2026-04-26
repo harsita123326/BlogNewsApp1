@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BlogNewsApp</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav>
+  <span style="font-weight:600; font-size:18px;">📰 BlogNewsApp</span>
+  <div id="navLinks">
+    <a href="login.html">Login</a>
+    <a href="register.html">Register</a>
+  </div>
+</nav>
+
+<div class="container">
+  <h2 style="margin-bottom:24px;">Latest Posts</h2>
+  <div id="postsList">Loading posts...</div>
+</div>
+
+<script type="module">
+  import { auth, db, analytics } from "./firebase-config.js";
+  import { logEvent } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
+  import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import {
+    collection, query, orderBy, onSnapshot
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // Track page view
+  logEvent(analytics, "page_view", { page_title: "Home Feed" });
+
+  // Update nav based on auth state
+  onAuthStateChanged(auth, (user) => {
+    const nav = document.getElementById("navLinks");
+    if (user) {
+      nav.innerHTML = `
+        <span style="color:white; font-size:14px;">👋 ${user.displayName || user.email}</span>
+        <a href="dashboard.html" style="margin-left:16px;">Dashboard</a>
+        <a href="#" id="logoutBtn" style="margin-left:16px;">Logout</a>
+      `;
+      document.getElementById("logoutBtn").onclick = async () => {
+        await signOut(auth);
+        window.location.reload();
+      };
+    } else {
+      nav.innerHTML = `
+        <a href="login.html">Login</a>
+        <a href="register.html" style="margin-left:16px;">Register</a>
+      `;
+    }
+  });
+
+  // Load all posts in real-time
+  const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+  onSnapshot(q, (snapshot) => {
+    const postsList = document.getElementById("postsList");
+
+    logEvent(analytics, "posts_loaded", { count: snapshot.docs.length });
+
+    if (snapshot.empty) {
+      postsList.innerHTML = `
+        <div class="card" style="text-align:center; color:#999;">
+          <p>No posts yet. <a href="dashboard.html">Be the first to write!</a></p>
+        </div>`;
+      return;
+    }
+
+    postsList.innerHTML = snapshot.docs.map(doc => {
+      const p = doc.data();
+      const date = p.createdAt?.toDate().toLocaleDateString("en-IN", {
+        day: "numeric", month: "short", year: "numeric"
+      }) || "Just now";
+
+      return `
+        <div class="card">
+          <span class="tag">${p.category || "General"}</span>
+          <h3 style="margin:10px 0 8px; font-size:20px;">${p.title}</h3>
+          <p style="color:#555; line-height:1.7; font-size:15px;">${p.body}</p>
+          <p style="font-size:12px; color:#999; margin-top:14px;">
+            ✍️ ${p.authorName} &nbsp;·&nbsp; 📅 ${date}
+          </p>
+        </div>
+      `;
+    }).join("");
+  });
+</script>
+
+</body>
+</html>

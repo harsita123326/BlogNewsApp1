@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register — BlogNewsApp</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span style="font-weight:600; font-size:18px;">📰 BlogNewsApp</span>
+  <div>
+    <a href="login.html">Login</a>
+    <a href="index.html">Home</a>
+  </div>
+</nav>
+
+<div class="container" style="max-width:420px;">
+  <div class="card" style="margin-top:60px;">
+    <h2 style="margin-bottom:20px;">Create Account</h2>
+
+    <input type="text"  id="name"     placeholder="Full Name" />
+    <input type="email" id="email"    placeholder="Email" />
+    <input type="password" id="password" placeholder="Password (min 6 chars)" />
+
+    <button class="btn btn-primary" style="width:100%;" onclick="registerWithEmail()">
+      Register
+    </button>
+
+    <div style="text-align:center; margin:16px 0; color:#999;">or</div>
+
+    <button class="btn btn-google" style="width:100%; justify-content:center;" onclick="signInWithGoogle()">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18"/>
+      Continue with Google
+    </button>
+
+    <p id="msg" class="error"></p>
+
+    <p style="margin-top:20px; font-size:13px; text-align:center;">
+      Already have an account? <a href="login.html">Login</a>
+    </p>
+  </div>
+</div>
+
+<script type="module">
+  import { auth, db } from "./firebase-config.js";
+  import {
+    createUserWithEmailAndPassword,
+    updateProfile,
+    GoogleAuthProvider,
+    signInWithPopup
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import {
+    doc, setDoc, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const msg = document.getElementById("msg");
+
+  // Save user profile to Firestore
+  async function saveUserToFirestore(user, name) {
+    await setDoc(doc(db, "users", user.uid), {
+      name: name || user.displayName || "Anonymous",
+      email: user.email,
+      role: "reader",         // default role
+      createdAt: serverTimestamp()
+    });
+  }
+
+  // Email/Password Register
+  window.registerWithEmail = async function () {
+    const name     = document.getElementById("name").value.trim();
+    const email    = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!name || !email || !password) {
+      msg.textContent = "Please fill in all fields.";
+      return;
+    }
+    if (password.length < 6) {
+      msg.textContent = "Password must be at least 6 characters.";
+      return;
+    }
+
+    try {
+      const result = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(result.user, { displayName: name });
+      await saveUserToFirestore(result.user, name);
+      msg.style.color = "green";
+      msg.textContent = "Account created! Redirecting...";
+      setTimeout(() => window.location.href = "index.html", 1500);
+    } catch (err) {
+      msg.style.color = "red";
+      msg.textContent = err.message;
+    }
+  };
+
+  // Google Sign-In
+  window.signInWithGoogle = async function () {
+    const provider = new GoogleAuthProvider();
+    try {
+      const result = await signInWithPopup(auth, provider);
+      await saveUserToFirestore(result.user, result.user.displayName);
+      window.location.href = "index.html";
+    } catch (err) {
+      msg.style.color = "red";
+      msg.textContent = err.message;
+    }
+  };
+</script>
+
+</body>
+</html>
